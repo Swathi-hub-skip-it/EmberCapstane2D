@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { Player } from "./player.js";
 
 export class Game {
   constructor(config = CONFIG) {
@@ -7,6 +8,7 @@ export class Game {
     this.height = 0;
     this.dpr = 1;
     this.embers = [];
+    this.player = new Player(config.player);
     this.lastTime = 0;
   }
 
@@ -15,7 +17,18 @@ export class Game {
     this.width = width;
     this.height = height;
 
+    const bounds = { width: this.width, height: this.height };
+    if (!this.player.initialized) {
+      this.player.reset(bounds);
+    } else {
+      this.player.clampToBounds(bounds);
+    }
+
     this.syncEmberCount();
+  }
+
+  resetPlayer() {
+    this.player.reset({ width: this.width, height: this.height });
   }
 
   syncEmberCount() {
@@ -62,11 +75,14 @@ export class Game {
   }
 
   update(dt, input = null) {
+    const moveVector = input ? input.getMoveVector() : { x: 0, y: 0 };
     if (input) {
-      this.moveInput = input.getMoveVector();
+      this.moveInput = moveVector;
       this.interactPressed = input.wasActionPressed("interact");
       this.mouse = input.getMouseState();
     }
+
+    this.player.update(dt, moveVector, { width: this.width, height: this.height });
 
     const margin = this.config.embers.despawnMargin;
     for (const ember of this.embers) {
@@ -86,6 +102,7 @@ export class Game {
       height: this.height,
       dpr: this.dpr,
       embers: this.embers,
+      player: this.player.getState(),
     };
   }
 }

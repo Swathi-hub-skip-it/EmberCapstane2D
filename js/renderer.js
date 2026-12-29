@@ -28,6 +28,9 @@ export class Renderer {
     this.drawBackground(state.width, state.height);
     this.drawEmbers(state.embers);
     this.drawTitle(state.width, state.height);
+    if (state.player) {
+      this.drawPlayer(state.player);
+    }
   }
 
   drawBackground(width, height) {
@@ -104,5 +107,83 @@ export class Renderer {
     this.ctx.stroke();
 
     this.ctx.restore();
+  }
+
+  drawPlayer(player) {
+    const { colors } = this.config.player;
+    const ctx = this.ctx;
+    const r = player.radius;
+    const sway = player.state === "moving" ? Math.sin(player.walkCycle) * 2.5 : 0;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Ground shadow
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.65, r * 0.9, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colors.shadow;
+    ctx.fill();
+
+    // Rotate character toward facing direction
+    ctx.rotate(player.facing + Math.PI / 2);
+
+    // Shoulders / tunic
+    ctx.beginPath();
+    ctx.ellipse(0, 2, r * 0.95, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colors.tunic;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = colors.outline;
+    ctx.stroke();
+
+    // Leather apron front
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.45, -r * 0.25, r * 0.9, r * 0.72, 4);
+    ctx.fillStyle = colors.apron;
+    ctx.fill();
+    ctx.stroke();
+
+    // Left hand
+    ctx.beginPath();
+    ctx.arc(-r * 0.78, -r * 0.25 + sway, r * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = colors.skin;
+    ctx.fill();
+    ctx.stroke();
+
+    // Right hand + forging hammer
+    const rightHandY = -r * 0.25 - sway;
+    ctx.save();
+    ctx.translate(r * 0.78, rightHandY);
+    ctx.fillStyle = colors.hammerHandle;
+    ctx.fillRect(-2.5, -r * 0.95, 5, r * 1.15);
+    ctx.strokeRect(-2.5, -r * 0.95, 5, r * 1.15);
+
+    ctx.fillStyle = colors.hammerHead;
+    ctx.fillRect(-7, -r * 1.08, 14, 7);
+    ctx.strokeRect(-7, -r * 1.08, 14, 7);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(r * 0.78, rightHandY, r * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = colors.skin;
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -1, r * 0.56, 0, Math.PI * 2);
+    ctx.fillStyle = colors.skin;
+    ctx.fill();
+    ctx.stroke();
+
+    // Bandana / forge cap
+    ctx.beginPath();
+    ctx.arc(0, 1, r * 0.54, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = colors.bandana;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
   }
 }

@@ -52,4 +52,22 @@ export const CONFIG = Object.freeze({
     rotateCCW: ["KeyR"],
     preventDefaultKeys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"],
   },
+  player: {
+    radius: 18,
+    speed: 240,
+    acceleration: 1800,
+    friction: 1400,
+    boundaryPadding: 16,
+    spawnYOffsetRatio: 0.72,
+    colors: {
+      shadow: "rgba(0, 0, 0, 0.45)",
+      tunic: "#6b3a2e",
+      apron: "#3a251d",
+      skin: "#e8b996",
+      bandana: "#b84a2a",
+      hammerHandle: "#7a5230",
+      hammerHead: "#8f98a3",
+      outline: "#1a1412",
+    },
+  },
 });
