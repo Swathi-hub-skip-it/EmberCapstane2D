@@ -61,7 +61,13 @@ export class Game {
     return dt;
   }
 
-  update(dt) {
+  update(dt, input = null) {
+    if (input) {
+      this.moveInput = input.getMoveVector();
+      this.interactPressed = input.wasActionPressed("interact");
+      this.mouse = input.getMouseState();
+    }
+
     const margin = this.config.embers.despawnMargin;
     for (const ember of this.embers) {
       ember.y -= ember.speedY * dt;

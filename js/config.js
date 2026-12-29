@@ -42,4 +42,14 @@ export const CONFIG = Object.freeze({
     dividerOffsetRatio: 0.68,
     dividerLineWidth: 2,
   },
+  controls: {
+    moveUp: ["KeyW", "ArrowUp"],
+    moveDown: ["KeyS", "ArrowDown"],
+    moveLeft: ["KeyA", "ArrowLeft"],
+    moveRight: ["KeyD", "ArrowRight"],
+    interact: ["KeyE", "Space", "Enter"],
+    rotateCW: ["KeyQ"],
+    rotateCCW: ["KeyR"],
+    preventDefaultKeys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"],
+  },
 });

@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Game } from "./game.js";
+import { InputManager } from "./input.js";
 import { Renderer } from "./renderer.js";
 
 class GameApp {
@@ -8,6 +9,7 @@ class GameApp {
     this.canvas = document.getElementById(config.canvasId);
     this.game = new Game(config);
     this.renderer = new Renderer(this.canvas, config);
+    this.input = new InputManager(this.canvas, config);
 
     this.rafId = null;
     this.isRunning = false;
@@ -23,7 +25,8 @@ class GameApp {
   }
 
   update(dt) {
-    this.game.update(dt);
+    this.game.update(dt, this.input);
+    this.input.endFrame();
   }
 
   render() {
@@ -49,6 +52,7 @@ class GameApp {
 
     this.isRunning = true;
     this.game.resetTiming();
+    this.input.attach();
     window.addEventListener("resize", this.handleResize);
     this.handleResize();
     this.rafId = window.requestAnimationFrame(this.loop);
@@ -60,6 +64,7 @@ class GameApp {
     }
 
     this.isRunning = false;
+    this.input.detach();
     window.removeEventListener("resize", this.handleResize);
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
