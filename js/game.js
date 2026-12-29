@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Player } from "./player.js";
+import { Room } from "./room.js";
 
 export class Game {
   constructor(config = CONFIG) {
@@ -8,6 +9,7 @@ export class Game {
     this.height = 0;
     this.dpr = 1;
     this.embers = [];
+    this.room = new Room(config.room);
     this.player = new Player(config.player);
     this.lastTime = 0;
   }
@@ -17,18 +19,54 @@ export class Game {
     this.width = width;
     this.height = height;
 
-    const bounds = { width: this.width, height: this.height };
+    this.room.resize(this.width, this.height);
+    const bounds = this.room.getWalkableBounds();
     if (!this.player.initialized) {
-      this.player.reset(bounds);
+      this.player.reset({
+        width: bounds.x + bounds.width,
+        height: bounds.y + bounds.height,
+      });
+      this.player.x = bounds.x + bounds.width / 2;
+      this.player.y = bounds.y + bounds.height * 0.62;
     } else {
-      this.player.clampToBounds(bounds);
+      this.clampPlayerToRoom();
     }
 
     this.syncEmberCount();
   }
 
+  clampPlayerToRoom() {
+    const b = this.room.getWalkableBounds();
+    const pad = this.player.radius + 6;
+    const minX = b.x + pad;
+    const maxX = b.x + b.width - pad;
+    const minY = b.y + pad;
+    const maxY = b.y + b.height - pad;
+
+    if (this.player.x < minX) {
+      this.player.x = minX;
+      this.player.vx = 0;
+    } else if (this.player.x > maxX) {
+      this.player.x = maxX;
+      this.player.vx = 0;
+    }
+
+    if (this.player.y < minY) {
+      this.player.y = minY;
+      this.player.vy = 0;
+    } else if (this.player.y > maxY) {
+      this.player.y = maxY;
+      this.player.vy = 0;
+    }
+  }
+
   resetPlayer() {
-    this.player.reset({ width: this.width, height: this.height });
+    const b = this.room.getWalkableBounds();
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.state = "idle";
+    this.player.x = b.x + b.width / 2;
+    this.player.y = b.y + b.height * 0.62;
   }
 
   syncEmberCount() {
@@ -83,6 +121,7 @@ export class Game {
     }
 
     this.player.update(dt, moveVector, { width: this.width, height: this.height });
+    this.clampPlayerToRoom();
 
     const margin = this.config.embers.despawnMargin;
     for (const ember of this.embers) {
@@ -102,6 +141,7 @@ export class Game {
       height: this.height,
       dpr: this.dpr,
       embers: this.embers,
+      room: this.room.getState(),
       player: this.player.getState(),
     };
   }

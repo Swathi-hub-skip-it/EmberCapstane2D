@@ -26,6 +26,9 @@ export class Renderer {
 
   render(state) {
     this.drawBackground(state.width, state.height);
+    if (state.room) {
+      this.drawRoom(state.room);
+    }
     this.drawEmbers(state.embers);
     this.drawTitle(state.width, state.height);
     if (state.player) {
@@ -49,6 +52,118 @@ export class Renderer {
 
     this.ctx.fillStyle = gradient;
     this.ctx.fillRect(0, 0, width, height);
+  }
+
+  drawRoom(room) {
+    const { colors } = this.config.room;
+    const ctx = this.ctx;
+    const { walkable, walls, hearth, channels, tileSize } = room;
+
+    ctx.save();
+
+    // Iron floor plates
+    ctx.fillStyle = colors.floorBase;
+    ctx.fillRect(walkable.x, walkable.y, walkable.width, walkable.height);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(walkable.x, walkable.y, walkable.width, walkable.height);
+    ctx.clip();
+
+    for (let y = walkable.y, row = 0; y < walkable.y + walkable.height; y += tileSize, row++) {
+      for (let x = walkable.x, col = 0; x < walkable.x + walkable.width; x += tileSize, col++) {
+        if ((row + col) % 2 === 1) {
+          ctx.fillStyle = colors.floorAlt;
+          ctx.fillRect(x, y, tileSize, tileSize);
+        }
+
+        // Plate seam
+        ctx.strokeStyle = colors.floorSeam;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, tileSize, tileSize);
+
+        // Corner rivets
+        ctx.fillStyle = colors.rivet;
+        const inset = 6;
+        const corners = [
+          [x + inset, y + inset],
+          [x + tileSize - inset, y + inset],
+          [x + inset, y + tileSize - inset],
+          [x + tileSize - inset, y + tileSize - inset],
+        ];
+        for (const [rx, ry] of corners) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Recessed barge / molten channels
+    for (const ch of channels) {
+      ctx.fillStyle = colors.channelRim;
+      ctx.beginPath();
+      ctx.roundRect(ch.x - 4, ch.y - 4, ch.width + 8, ch.height + 8, 5);
+      ctx.fill();
+
+      ctx.fillStyle = colors.channelGlow;
+      ctx.beginPath();
+      ctx.roundRect(ch.x, ch.y, ch.width, ch.height, 3);
+      ctx.fill();
+
+      ctx.fillStyle = colors.channelCore;
+      ctx.beginPath();
+      ctx.roundRect(ch.x + 4, ch.y + Math.floor(ch.height * 0.28), Math.max(0, ch.width - 8), Math.max(2, Math.floor(ch.height * 0.44)), 2);
+      ctx.fill();
+    }
+
+    // Warm hearth light spill on floor
+    const spill = ctx.createRadialGradient(
+      hearth.glowX,
+      hearth.glowY,
+      10,
+      hearth.glowX,
+      hearth.glowY,
+      hearth.glowRadius
+    );
+    spill.addColorStop(0, colors.hearthGlowInner);
+    spill.addColorStop(0.35, colors.hearthGlowMid);
+    spill.addColorStop(1, colors.hearthGlowOuter);
+    ctx.fillStyle = spill;
+    ctx.fillRect(walkable.x, walkable.y, walkable.width, walkable.height);
+
+    ctx.restore();
+
+    // Stone walls
+    for (const wall of walls) {
+      ctx.fillStyle = colors.wallBase;
+      ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+
+      ctx.strokeStyle = colors.wallMortar;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wall.x, wall.y, wall.width, wall.height);
+
+      // Stone highlight edge
+      ctx.fillStyle = colors.wallTop;
+      ctx.fillRect(wall.x + 3, wall.y + 3, Math.max(0, wall.width - 6), Math.max(0, Math.min(6, wall.height - 6)));
+    }
+
+    // Hearth recess on top wall
+    ctx.fillStyle = colors.hearthOuter;
+    ctx.beginPath();
+    ctx.roundRect(hearth.x - 6, hearth.y - 4, hearth.width + 12, hearth.height + 10, 6);
+    ctx.fill();
+
+    const core = ctx.createLinearGradient(0, hearth.y, 0, hearth.y + hearth.height);
+    core.addColorStop(0, "#fff0a8");
+    core.addColorStop(0.5, "#ff7b24");
+    core.addColorStop(1, "#7d1d08");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.roundRect(hearth.x, hearth.y, hearth.width, hearth.height, 4);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   drawEmbers(embers) {

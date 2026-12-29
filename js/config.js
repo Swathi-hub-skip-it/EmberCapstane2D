@@ -70,4 +70,37 @@ export const CONFIG = Object.freeze({
       outline: "#1a1412",
     },
   },
+  room: {
+    // Configurable normalized ratios so the entire room fits within a single screen
+    marginXRatio: 0.06,
+    marginYRatio: 0.07,
+    wallThickness: 28,
+    tileSize: 64,
+    hearth: {
+      widthRatio: 0.28,
+      depth: 38,
+      xOffsetRatio: 0.5,
+    },
+    channels: [
+      { xRatio: 0.14, yRatio: 0.36, widthRatio: 0.24, height: 18 },
+      { xRatio: 0.62, yRatio: 0.36, widthRatio: 0.24, height: 18 },
+      { xRatio: 0.18, yRatio: 0.78, widthRatio: 0.64, height: 14 },
+    ],
+    colors: {
+      floorBase: "#24282e",
+      floorAlt: "#202429",
+      floorSeam: "rgba(10, 12, 15, 0.55)",
+      rivet: "#3b424c",
+      wallBase: "#322e2d",
+      wallTop: "#423d3b",
+      wallMortar: "#1b1817",
+      hearthOuter: "#1c1512",
+      hearthGlowInner: "rgba(255, 165, 65, 0.95)",
+      hearthGlowMid: "rgba(235, 85, 25, 0.55)",
+      hearthGlowOuter: "rgba(255, 95, 25, 0)",
+      channelRim: "#15171a",
+      channelGlow: "#d94f1c",
+      channelCore: "#ff9b3d",
+    },
+  },
 });
