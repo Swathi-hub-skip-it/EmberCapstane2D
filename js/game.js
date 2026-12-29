@@ -48,6 +48,10 @@ export class Game {
     };
   }
 
+  resetTiming() {
+    this.lastTime = 0;
+  }
+
   computeDeltaTime(timestamp) {
     if (!this.lastTime) {
       this.lastTime = timestamp;
