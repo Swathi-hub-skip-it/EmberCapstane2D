@@ -86,13 +86,20 @@ export const CONFIG = Object.freeze({
       { xRatio: 0.62, yRatio: 0.36, widthRatio: 0.24, height: 18 },
       { xRatio: 0.18, yRatio: 0.78, widthRatio: 0.64, height: 14 },
     ],
-    // Solid capstan & temporary workshop obstacles for collision testing
-    capstan: {
-      xRatio: 0.5,
-      yRatio: 0.52,
-      radius: 26,
-      interactRadius: 60,
-    },
+    // Reusable cinder-hearth capstan mechanisms
+    capstans: [
+      {
+        id: "main-capstan",
+        label: "Cinder Capstan",
+        xRatio: 0.5,
+        yRatio: 0.52,
+        radius: 26,
+        interactRadius: 62,
+        maxAngularSpeed: 2.8,
+        angularAccel: 8,
+        angularFriction: 3.5,
+      },
+    ],
     obstacles: [
       { id: "anvil", shape: "rect", solid: true, label: "Anvil", xRatio: 0.18, yRatio: 0.52, width: 58, height: 34 },
       { id: "workbench", shape: "rect", solid: true, label: "Bench", xRatio: 0.74, yRatio: 0.50, width: 92, height: 42 },

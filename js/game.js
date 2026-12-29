@@ -84,9 +84,9 @@ export class Game {
       resolveCircleRect(this.player, wall);
     }
 
-    // Solid capstan
-    if (roomState.capstan && roomState.capstan.solid) {
-      resolveCircleCircle(this.player, roomState.capstan);
+    // Solid capstans
+    for (const capstan of this.room.capstans) {
+      resolveCircleCircle(this.player, capstan.getCollider());
     }
 
     // Solid workshop obstacles
@@ -168,6 +168,19 @@ export class Game {
     this.player.update(dt, moveVector, { width: this.width, height: this.height });
     this.resolveCollisions();
     this.clampPlayerToRoom();
+
+    // Update reusable cinder-hearth capstans
+    let turnInput = 0;
+    if (input) {
+      if (input.isActionHeld("rotateCW")) turnInput += 1;
+      if (input.isActionHeld("rotateCCW")) turnInput -= 1;
+      if (turnInput === 0 && input.isActionHeld("interact")) turnInput = 1;
+    }
+
+    for (const capstan of this.room.capstans) {
+      const engaged = Boolean(this.activeZone && this.activeZone.capstanId === capstan.id);
+      capstan.update(dt, { engaged, turnInput });
+    }
 
     const margin = this.config.embers.despawnMargin;
     for (const ember of this.embers) {

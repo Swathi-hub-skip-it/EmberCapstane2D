@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { Capstan } from "./capstan.js";
 
 export class Room {
   constructor(config = CONFIG.room) {
@@ -8,7 +9,7 @@ export class Room {
     this.walls = [];
     this.hearth = { x: 0, y: 0, width: 0, height: 0, glowX: 0, glowY: 0, glowRadius: 0 };
     this.channels = [];
-    this.capstan = { x: 0, y: 0, radius: 26, interactRadius: 60 };
+    this.capstans = (config.capstans || []).map((c) => new Capstan(c));
     this.obstacles = [];
     this.zones = [];
   }
@@ -69,16 +70,10 @@ export class Room {
       height: ch.height,
     }));
 
-    // Central capstan (solid circle)
-    this.capstan = {
-      id: "capstan",
-      shape: "circle",
-      solid: true,
-      x: this.walkable.x + Math.floor(this.walkable.width * c.capstan.xRatio),
-      y: this.walkable.y + Math.floor(this.walkable.height * c.capstan.yRatio),
-      radius: c.capstan.radius,
-      interactRadius: c.capstan.interactRadius,
-    };
+    // Reusable cinder-hearth capstans
+    for (const capstan of this.capstans) {
+      capstan.resize(this.walkable);
+    }
 
     // Temporary workshop obstacles
     this.obstacles = c.obstacles.map((obs) => {
@@ -98,15 +93,7 @@ export class Room {
 
     // Non-solid interactive zones
     this.zones = [
-      {
-        id: "capstan-zone",
-        label: "Capstan",
-        shape: "circle",
-        interactive: true,
-        x: this.capstan.x,
-        y: this.capstan.y,
-        radius: this.capstan.interactRadius,
-      },
+      ...this.capstans.map((capstan) => capstan.getInteractionZone()),
       {
         id: "hearth-zone",
         label: "Hearth",
@@ -131,7 +118,7 @@ export class Room {
       walls: this.walls,
       hearth: this.hearth,
       channels: this.channels,
-      capstan: this.capstan,
+      capstans: this.capstans.map((c) => c.getState()),
       obstacles: this.obstacles,
       zones: this.zones,
       tileSize: this.config.tileSize,

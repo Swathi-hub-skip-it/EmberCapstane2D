@@ -57,7 +57,7 @@ export class Renderer {
   drawRoom(room, activeZone = null) {
     const { colors } = this.config.room;
     const ctx = this.ctx;
-    const { walkable, walls, hearth, channels, capstan, obstacles, zones, tileSize } = room;
+    const { walkable, walls, hearth, channels, capstans, obstacles, zones, tileSize } = room;
 
     ctx.save();
 
@@ -212,41 +212,70 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Solid central capstan
-    if (capstan) {
-      ctx.save();
-      ctx.translate(capstan.x, capstan.y);
+    // Reusable rotating cinder-hearth capstans
+    for (const capstan of capstans || []) {
+      this.drawCapstan(capstan, activeZone && activeZone.capstanId === capstan.id);
+    }
 
-      // Spoke bars
-      ctx.strokeStyle = "#6e4b2c";
-      ctx.lineWidth = 6;
-      for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * (capstan.radius * 0.4), Math.sin(angle) * (capstan.radius * 0.4));
-        ctx.lineTo(Math.cos(angle) * (capstan.radius * 1.45), Math.sin(angle) * (capstan.radius * 1.45));
-        ctx.stroke();
-      }
+    ctx.restore();
+  }
 
-      // Iron drum
+  drawCapstan(capstan, isHighlighted = false) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(capstan.x, capstan.y);
+    ctx.rotate(capstan.angle);
+
+    // Spoke bars
+    ctx.strokeStyle = "#6e4b2c";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
       ctx.beginPath();
-      ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#3c3f45";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#16181c";
+      ctx.moveTo(Math.cos(a) * (capstan.radius * 0.4), Math.sin(a) * (capstan.radius * 0.4));
+      ctx.lineTo(Math.cos(a) * (capstan.radius * 1.45), Math.sin(a) * (capstan.radius * 1.45));
       ctx.stroke();
 
-      // Glowing ember core
+      // End iron caps
       ctx.beginPath();
-      ctx.arc(0, 0, capstan.radius * 0.4, 0, Math.PI * 2);
-      ctx.fillStyle = "#ff8533";
-      ctx.shadowColor = "rgba(255, 110, 30, 0.9)";
-      ctx.shadowBlur = 12;
+      ctx.arc(Math.cos(a) * (capstan.radius * 1.45), Math.sin(a) * (capstan.radius * 1.45), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#8a929c";
       ctx.fill();
-
-      ctx.restore();
     }
+
+    // Iron drum body
+    ctx.beginPath();
+    ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#3c3f45";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = isHighlighted ? "#ffbe5f" : "#16181c";
+    ctx.stroke();
+
+    // Inner iron ring & rivets
+    ctx.beginPath();
+    ctx.arc(0, 0, capstan.radius * 0.72, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#22252a";
+    ctx.stroke();
+
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * (capstan.radius * 0.72), Math.sin(a) * (capstan.radius * 0.72), 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#777e87";
+      ctx.fill();
+    }
+
+    // Glowing cinder-hearth core
+    const heat = capstan.heat ?? 0.25;
+    ctx.beginPath();
+    ctx.arc(0, 0, capstan.radius * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, ${Math.floor(110 + heat * 80)}, ${Math.floor(35 + heat * 35)}, 1)`;
+    ctx.shadowColor = "rgba(255, 110, 30, 0.9)";
+    ctx.shadowBlur = 8 + heat * 14;
+    ctx.fill();
 
     ctx.restore();
   }
