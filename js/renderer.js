@@ -27,7 +27,7 @@ export class Renderer {
   render(state) {
     this.drawBackground(state.width, state.height);
     if (state.room) {
-      this.drawRoom(state.room);
+      this.drawRoom(state.room, state.activeZone);
     }
     this.drawEmbers(state.embers);
     this.drawTitle(state.width, state.height);
@@ -54,10 +54,10 @@ export class Renderer {
     this.ctx.fillRect(0, 0, width, height);
   }
 
-  drawRoom(room) {
+  drawRoom(room, activeZone = null) {
     const { colors } = this.config.room;
     const ctx = this.ctx;
-    const { walkable, walls, hearth, channels, tileSize } = room;
+    const { walkable, walls, hearth, channels, capstan, obstacles, zones, tileSize } = room;
 
     ctx.save();
 
@@ -162,6 +162,91 @@ export class Renderer {
     ctx.beginPath();
     ctx.roundRect(hearth.x, hearth.y, hearth.width, hearth.height, 4);
     ctx.fill();
+
+    // Non-solid interactive zones
+    for (const zone of zones || []) {
+      const isActive = activeZone && activeZone.id === zone.id;
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = isActive ? 2.5 : 1.5;
+      ctx.strokeStyle = isActive ? "rgba(255, 190, 95, 0.9)" : "rgba(255, 145, 70, 0.35)";
+      ctx.fillStyle = isActive ? "rgba(255, 145, 60, 0.14)" : "rgba(255, 145, 60, 0.04)";
+      ctx.beginPath();
+      if (zone.shape === "circle") {
+        ctx.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
+      } else {
+        ctx.roundRect(zone.x, zone.y, zone.width, zone.height, 6);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Solid workshop obstacles
+    for (const obs of obstacles || []) {
+      ctx.save();
+      ctx.fillStyle = obs.shape === "circle" ? "#3a4552" : "#4a4642";
+      ctx.strokeStyle = "#181513";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (obs.shape === "circle") {
+        ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+      } else {
+        ctx.roundRect(obs.x, obs.y, obs.width, obs.height, 4);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle label for testing
+      if (obs.label) {
+        ctx.fillStyle = "rgba(244, 230, 212, 0.65)";
+        ctx.font = '600 10px "Georgia", serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (obs.shape === "circle") {
+          ctx.fillText(obs.label, obs.x, obs.y);
+        } else {
+          ctx.fillText(obs.label, obs.x + obs.width / 2, obs.y + obs.height / 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    // Solid central capstan
+    if (capstan) {
+      ctx.save();
+      ctx.translate(capstan.x, capstan.y);
+
+      // Spoke bars
+      ctx.strokeStyle = "#6e4b2c";
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * (capstan.radius * 0.4), Math.sin(angle) * (capstan.radius * 0.4));
+        ctx.lineTo(Math.cos(angle) * (capstan.radius * 1.45), Math.sin(angle) * (capstan.radius * 1.45));
+        ctx.stroke();
+      }
+
+      // Iron drum
+      ctx.beginPath();
+      ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#3c3f45";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#16181c";
+      ctx.stroke();
+
+      // Glowing ember core
+      ctx.beginPath();
+      ctx.arc(0, 0, capstan.radius * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff8533";
+      ctx.shadowColor = "rgba(255, 110, 30, 0.9)";
+      ctx.shadowBlur = 12;
+      ctx.fill();
+
+      ctx.restore();
+    }
 
     ctx.restore();
   }

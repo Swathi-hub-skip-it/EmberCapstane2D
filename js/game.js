@@ -1,4 +1,10 @@
 import { CONFIG } from "./config.js";
+import {
+  isCircleInCircle,
+  isCircleInRect,
+  resolveCircleCircle,
+  resolveCircleRect,
+} from "./collision.js";
 import { Player } from "./player.js";
 import { Room } from "./room.js";
 
@@ -11,6 +17,7 @@ export class Game {
     this.embers = [];
     this.room = new Room(config.room);
     this.player = new Player(config.player);
+    this.activeZone = null;
     this.lastTime = 0;
   }
 
@@ -27,7 +34,7 @@ export class Game {
         height: bounds.y + bounds.height,
       });
       this.player.x = bounds.x + bounds.width / 2;
-      this.player.y = bounds.y + bounds.height * 0.62;
+      this.player.y = bounds.y + bounds.height * 0.72;
     } else {
       this.clampPlayerToRoom();
     }
@@ -66,7 +73,45 @@ export class Game {
     this.player.vy = 0;
     this.player.state = "idle";
     this.player.x = b.x + b.width / 2;
-    this.player.y = b.y + b.height * 0.62;
+    this.player.y = b.y + b.height * 0.72;
+  }
+
+  resolveCollisions() {
+    const roomState = this.room.getState();
+
+    // Stone walls
+    for (const wall of roomState.walls) {
+      resolveCircleRect(this.player, wall);
+    }
+
+    // Solid capstan
+    if (roomState.capstan && roomState.capstan.solid) {
+      resolveCircleCircle(this.player, roomState.capstan);
+    }
+
+    // Solid workshop obstacles
+    for (const obstacle of roomState.obstacles) {
+      if (!obstacle.solid) continue;
+      if (obstacle.shape === "circle") {
+        resolveCircleCircle(this.player, obstacle);
+      } else {
+        resolveCircleRect(this.player, obstacle);
+      }
+    }
+
+    // Non-solid interactive zones
+    this.activeZone = null;
+    for (const zone of roomState.zones) {
+      if (!zone.interactive) continue;
+      const inside =
+        zone.shape === "circle"
+          ? isCircleInCircle(this.player, zone)
+          : isCircleInRect(this.player, zone);
+      if (inside) {
+        this.activeZone = zone;
+        break;
+      }
+    }
   }
 
   syncEmberCount() {
@@ -121,6 +166,7 @@ export class Game {
     }
 
     this.player.update(dt, moveVector, { width: this.width, height: this.height });
+    this.resolveCollisions();
     this.clampPlayerToRoom();
 
     const margin = this.config.embers.despawnMargin;
@@ -143,6 +189,7 @@ export class Game {
       embers: this.embers,
       room: this.room.getState(),
       player: this.player.getState(),
+      activeZone: this.activeZone,
     };
   }
 }

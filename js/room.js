@@ -8,6 +8,9 @@ export class Room {
     this.walls = [];
     this.hearth = { x: 0, y: 0, width: 0, height: 0, glowX: 0, glowY: 0, glowRadius: 0 };
     this.channels = [];
+    this.capstan = { x: 0, y: 0, radius: 26, interactRadius: 60 };
+    this.obstacles = [];
+    this.zones = [];
   }
 
   resize(viewportWidth, viewportHeight) {
@@ -65,6 +68,56 @@ export class Room {
       width: Math.floor(this.walkable.width * ch.widthRatio),
       height: ch.height,
     }));
+
+    // Central capstan (solid circle)
+    this.capstan = {
+      id: "capstan",
+      shape: "circle",
+      solid: true,
+      x: this.walkable.x + Math.floor(this.walkable.width * c.capstan.xRatio),
+      y: this.walkable.y + Math.floor(this.walkable.height * c.capstan.yRatio),
+      radius: c.capstan.radius,
+      interactRadius: c.capstan.interactRadius,
+    };
+
+    // Temporary workshop obstacles
+    this.obstacles = c.obstacles.map((obs) => {
+      if (obs.shape === "circle") {
+        return {
+          ...obs,
+          x: this.walkable.x + Math.floor(this.walkable.width * obs.xRatio),
+          y: this.walkable.y + Math.floor(this.walkable.height * obs.yRatio),
+        };
+      }
+      return {
+        ...obs,
+        x: this.walkable.x + Math.floor(this.walkable.width * obs.xRatio),
+        y: this.walkable.y + Math.floor(this.walkable.height * obs.yRatio),
+      };
+    });
+
+    // Non-solid interactive zones
+    this.zones = [
+      {
+        id: "capstan-zone",
+        label: "Capstan",
+        shape: "circle",
+        interactive: true,
+        x: this.capstan.x,
+        y: this.capstan.y,
+        radius: this.capstan.interactRadius,
+      },
+      {
+        id: "hearth-zone",
+        label: "Hearth",
+        shape: "rect",
+        interactive: true,
+        x: hearthX - 10,
+        y: hearthY + hearthHeight,
+        width: hearthWidth + 20,
+        height: 44,
+      },
+    ];
   }
 
   getWalkableBounds() {
@@ -78,6 +131,9 @@ export class Room {
       walls: this.walls,
       hearth: this.hearth,
       channels: this.channels,
+      capstan: this.capstan,
+      obstacles: this.obstacles,
+      zones: this.zones,
       tileSize: this.config.tileSize,
     };
   }
