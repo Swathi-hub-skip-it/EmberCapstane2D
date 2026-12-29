@@ -224,7 +224,23 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(capstan.x, capstan.y);
-    ctx.rotate(capstan.angle);
+
+    // Subtle wobble when locked pawl blocks backward rotation
+    const wobble = capstan.lockFlash > 0 ? Math.sin(capstan.lockFlash * Math.PI * 5) * 0.06 : 0;
+
+    ctx.save();
+    ctx.rotate(capstan.angle + wobble);
+
+    // Ratchet teeth around outer drum
+    const teeth = capstan.stepsPerRevolution || 8;
+    ctx.fillStyle = capstan.clickFlash > 0.1 ? "#ffbe5f" : "#555b63";
+    for (let i = 0; i < teeth; i++) {
+      const a = (i * Math.PI * 2) / teeth;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillRect(capstan.radius - 2, -3, 7, 6);
+      ctx.restore();
+    }
 
     // Spoke bars
     ctx.strokeStyle = "#6e4b2c";
@@ -250,7 +266,12 @@ export class Renderer {
     ctx.fillStyle = "#3c3f45";
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = isHighlighted ? "#ffbe5f" : "#16181c";
+    ctx.strokeStyle =
+      capstan.lockFlash > 0.1
+        ? "#ff5540"
+        : capstan.clickFlash > 0.1 || isHighlighted
+        ? "#ffbe5f"
+        : "#16181c";
     ctx.stroke();
 
     // Inner iron ring & rivets
@@ -276,6 +297,37 @@ export class Renderer {
     ctx.shadowColor = "rgba(255, 110, 30, 0.9)";
     ctx.shadowBlur = 8 + heat * 14;
     ctx.fill();
+
+    ctx.restore();
+
+    // Fixed pawl latch (top edge)
+    ctx.fillStyle = capstan.lockFlash > 0.1 ? "#ff5540" : capstan.locked ? "#d9a05b" : "#9aa1a8";
+    ctx.beginPath();
+    ctx.moveTo(0, -capstan.radius - 1);
+    ctx.lineTo(-6, -capstan.radius - 11);
+    ctx.lineTo(6, -capstan.radius - 11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Step counter & action feedback
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (isHighlighted || capstan.steps > 0) {
+      ctx.font = '600 11px "Georgia", serif';
+      ctx.fillStyle = "rgba(244, 230, 212, 0.85)";
+      ctx.fillText(
+        `Steps: ${capstan.steps} (${capstan.totalDegrees}°)`,
+        0,
+        capstan.radius + 26
+      );
+    }
+
+    if (capstan.feedbackText) {
+      ctx.font = '700 12px "Georgia", serif';
+      ctx.fillStyle = capstan.lockFlash > 0.1 ? "#ff6b57" : "#ffd07a";
+      const floatY = -capstan.radius - 22 - (1 - capstan.feedbackTimer / 0.75) * 10;
+      ctx.fillText(capstan.feedbackText, 0, floatY);
+    }
 
     ctx.restore();
   }

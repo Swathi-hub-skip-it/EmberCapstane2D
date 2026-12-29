@@ -169,17 +169,21 @@ export class Game {
     this.resolveCollisions();
     this.clampPlayerToRoom();
 
-    // Update reusable cinder-hearth capstans
-    let turnInput = 0;
-    if (input) {
-      if (input.isActionHeld("rotateCW")) turnInput += 1;
-      if (input.isActionHeld("rotateCCW")) turnInput -= 1;
-      if (turnInput === 0 && input.isActionHeld("interact")) turnInput = 1;
-    }
+    // Update reusable ratchet-driven cinder-hearth capstans
+    const stepPressed =
+      input &&
+      (input.wasActionPressed("interact") ||
+        input.wasActionPressed("rotateCW"));
+    const reversePressed = input && input.wasActionPressed("rotateCCW");
 
     for (const capstan of this.room.capstans) {
       const engaged = Boolean(this.activeZone && this.activeZone.capstanId === capstan.id);
-      capstan.update(dt, { engaged, turnInput });
+      if (engaged && stepPressed) {
+        capstan.ratchetStep();
+      } else if (engaged && reversePressed) {
+        capstan.attemptReverse();
+      }
+      capstan.update(dt);
     }
 
     const margin = this.config.embers.despawnMargin;
