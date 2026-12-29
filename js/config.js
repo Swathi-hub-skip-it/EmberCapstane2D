@@ -95,9 +95,29 @@ export const CONFIG = Object.freeze({
         yRatio: 0.52,
         radius: 26,
         interactRadius: 62,
-        maxAngularSpeed: 2.8,
-        angularAccel: 8,
-        angularFriction: 3.5,
+        stepsPerRevolution: 8,
+        snapSpeed: 14,
+      },
+    ],
+    // Anchor chains connected to capstans
+    chains: [
+      {
+        id: "hearth-chain-left",
+        capstanId: "main-capstan",
+        anchorXRatio: 0.24,
+        anchorYRatio: 0.38,
+        maxLength: 100,
+        minLength: 20,
+        windPerStep: 12,
+      },
+      {
+        id: "hearth-chain-right",
+        capstanId: "main-capstan",
+        anchorXRatio: 0.76,
+        anchorYRatio: 0.38,
+        maxLength: 100,
+        minLength: 20,
+        windPerStep: 12,
       },
     ],
     obstacles: [

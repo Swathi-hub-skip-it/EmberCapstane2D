@@ -175,15 +175,28 @@ export class Game {
       (input.wasActionPressed("interact") ||
         input.wasActionPressed("rotateCW"));
     const reversePressed = input && input.wasActionPressed("rotateCCW");
+    const unwindPressed = input && input.wasKeyPressed("KeyU");
 
     for (const capstan of this.room.capstans) {
       const engaged = Boolean(this.activeZone && this.activeZone.capstanId === capstan.id);
       if (engaged && stepPressed) {
         capstan.ratchetStep();
+        for (const chain of this.room.chains) {
+          if (chain.capstanId === capstan.id) chain.wind();
+        }
       } else if (engaged && reversePressed) {
         capstan.attemptReverse();
+      } else if (engaged && unwindPressed) {
+        for (const chain of this.room.chains) {
+          if (chain.capstanId === capstan.id) chain.unwind();
+        }
       }
       capstan.update(dt);
+    }
+
+    for (const chain of this.room.chains) {
+      const capstan = this.room.capstans.find((c) => c.id === chain.capstanId);
+      chain.update(dt, capstan);
     }
 
     const margin = this.config.embers.despawnMargin;

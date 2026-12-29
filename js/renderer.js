@@ -57,7 +57,7 @@ export class Renderer {
   drawRoom(room, activeZone = null) {
     const { colors } = this.config.room;
     const ctx = this.ctx;
-    const { walkable, walls, hearth, channels, capstans, obstacles, zones, tileSize } = room;
+    const { walkable, walls, hearth, channels, capstans, chains, obstacles, zones, tileSize } = room;
 
     ctx.save();
 
@@ -212,10 +212,95 @@ export class Renderer {
       ctx.restore();
     }
 
+    // Anchor chains connected to capstans
+    for (const chain of chains || []) {
+      this.drawChain(chain);
+    }
+
     // Reusable rotating cinder-hearth capstans
     for (const capstan of capstans || []) {
       this.drawCapstan(capstan, activeZone && activeZone.capstanId === capstan.id);
     }
+
+    ctx.restore();
+  }
+
+  drawChain(chain) {
+    const ctx = this.ctx;
+    const { capstanPoint: a, anchorPoint: b, tension, tensionFlash, linkOffset } = chain;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) return;
+
+    // Sag diminishes as tension increases
+    const sag = (1 - tension) * 26;
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2 + sag;
+
+    ctx.save();
+
+    // Base shadow line
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y + 3);
+    ctx.quadraticCurveTo(midX, midY + 3, b.x, b.y + 3);
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    // Tension glow under taut chain
+    if (tension > 0.35 || tensionFlash > 0.1) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(midX, midY, b.x, b.y);
+      ctx.strokeStyle = `rgba(255, 130, 45, ${(tension * 0.45 + tensionFlash * 0.35).toFixed(2)})`;
+      ctx.lineWidth = 8;
+      ctx.stroke();
+    }
+
+    // Individual iron links along the curve
+    const linkSpacing = 12;
+    const steps = Math.max(3, Math.floor(dist / linkSpacing));
+    const linkColor =
+      tension > 0.75 ? "#ff9e52" : tension > 0.4 ? "#b58b67" : "#78808a";
+
+    for (let i = 0; i <= steps; i++) {
+      let t = (i / steps + (linkOffset % linkSpacing) / (dist || 1)) % 1;
+      if (t < 0) t += 1;
+      const omt = 1 - t;
+      const px = omt * omt * a.x + 2 * omt * t * midX + t * t * b.x;
+      const py = omt * omt * a.y + 2 * omt * t * midY + t * t * b.y;
+
+      const tx = 2 * omt * (midX - a.x) + 2 * t * (b.x - midX);
+      const ty = 2 * omt * (midY - a.y) + 2 * t * (b.y - midY);
+      const angle = Math.atan2(ty, tx);
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.strokeStyle = i % 2 === 0 ? linkColor : "#3a3f46";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5, 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Forged anchor bollard at anchor point
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#3a3d42";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = tension > 0.75 ? "#ffaa55" : "#181a1f";
+    ctx.stroke();
+
+    // Subtle tension readout near midpoint
+    ctx.font = '600 10px "Georgia", serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = tension > 0.75 ? "#ffbe6b" : "rgba(244, 230, 212, 0.7)";
+    ctx.fillText(`${chain.tensionPercent}%`, midX, midY - 12);
 
     ctx.restore();
   }

@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Capstan } from "./capstan.js";
+import { AnchorChain } from "./chain.js";
 
 export class Room {
   constructor(config = CONFIG.room) {
@@ -10,6 +11,7 @@ export class Room {
     this.hearth = { x: 0, y: 0, width: 0, height: 0, glowX: 0, glowY: 0, glowRadius: 0 };
     this.channels = [];
     this.capstans = (config.capstans || []).map((c) => new Capstan(c));
+    this.chains = (config.chains || []).map((ch) => new AnchorChain(ch));
     this.obstacles = [];
     this.zones = [];
   }
@@ -75,6 +77,11 @@ export class Room {
       capstan.resize(this.walkable);
     }
 
+    // Anchor chains connected to capstans
+    for (const chain of this.chains) {
+      chain.resize(this.walkable, this.capstans);
+    }
+
     // Temporary workshop obstacles
     this.obstacles = c.obstacles.map((obs) => {
       if (obs.shape === "circle") {
@@ -119,6 +126,7 @@ export class Room {
       hearth: this.hearth,
       channels: this.channels,
       capstans: this.capstans.map((c) => c.getState()),
+      chains: this.chains.map((ch) => ch.getState()),
       obstacles: this.obstacles,
       zones: this.zones,
       tileSize: this.config.tileSize,
