@@ -49,9 +49,12 @@ export class AnchorChain {
     }
   }
 
-  update(dt, capstan) {
+  update(dt, capstan, overrideAnchorPoint = null) {
     if (capstan) {
       this.capstanPoint = { x: capstan.x, y: capstan.y };
+    }
+    if (overrideAnchorPoint) {
+      this.anchorPoint = { x: overrideAnchorPoint.x, y: overrideAnchorPoint.y };
     }
 
     const diff = this.targetLength - this.currentLength;

@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { Barge } from "./barge.js";
 import { Capstan } from "./capstan.js";
 import { AnchorChain } from "./chain.js";
 
@@ -12,6 +13,7 @@ export class Room {
     this.channels = [];
     this.capstans = (config.capstans || []).map((c) => new Capstan(c));
     this.chains = (config.chains || []).map((ch) => new AnchorChain(ch));
+    this.barges = (config.barges || []).map((b) => new Barge(b));
     this.obstacles = [];
     this.zones = [];
   }
@@ -77,9 +79,18 @@ export class Room {
       capstan.resize(this.walkable);
     }
 
-    // Anchor chains connected to capstans
+    // Reusable heavy barges inside workshop channels
+    for (const barge of this.barges) {
+      barge.resize(this.channels);
+    }
+
+    // Anchor chains connected to capstans (and barges when linked)
     for (const chain of this.chains) {
       chain.resize(this.walkable, this.capstans);
+      const barge = this.barges.find((b) => b.chainId === chain.id);
+      if (barge) {
+        chain.anchorPoint = barge.getAnchorPoint();
+      }
     }
 
     // Temporary workshop obstacles
@@ -127,6 +138,7 @@ export class Room {
       channels: this.channels,
       capstans: this.capstans.map((c) => c.getState()),
       chains: this.chains.map((ch) => ch.getState()),
+      barges: this.barges.map((b) => b.getState()),
       obstacles: this.obstacles,
       zones: this.zones,
       tileSize: this.config.tileSize,

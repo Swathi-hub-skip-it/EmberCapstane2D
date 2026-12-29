@@ -57,7 +57,7 @@ export class Renderer {
   drawRoom(room, activeZone = null) {
     const { colors } = this.config.room;
     const ctx = this.ctx;
-    const { walkable, walls, hearth, channels, capstans, chains, obstacles, zones, tileSize } = room;
+    const { walkable, walls, hearth, channels, capstans, chains, barges, obstacles, zones, tileSize } = room;
 
     ctx.save();
 
@@ -212,6 +212,11 @@ export class Renderer {
       ctx.restore();
     }
 
+    // Heavy barges inside workshop channels
+    for (const barge of barges || []) {
+      this.drawBarge(barge);
+    }
+
     // Anchor chains connected to capstans
     for (const chain of chains || []) {
       this.drawChain(chain);
@@ -221,6 +226,46 @@ export class Renderer {
     for (const capstan of capstans || []) {
       this.drawCapstan(capstan, activeZone && activeZone.capstanId === capstan.id);
     }
+
+    ctx.restore();
+  }
+
+  drawBarge(barge) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    // Destination marker inside channel
+    const dest = barge.destinationPoint;
+    ctx.strokeStyle = barge.atDestination
+      ? "rgba(120, 230, 140, 0.85)"
+      : "rgba(255, 190, 95, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(dest.x, dest.y, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Hull shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.roundRect(barge.x - barge.width / 2, barge.y - barge.height / 2 + 4, barge.width, barge.height, 5);
+    ctx.fill();
+
+    // Heavy iron hull
+    ctx.fillStyle = barge.state === "arrived" ? "#3b4f44" : "#383d44";
+    ctx.strokeStyle = barge.state === "hauling" ? "#ffbe5f" : "#15171a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(barge.x - barge.width / 2, barge.y - barge.height / 2, barge.width, barge.height, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing ember cargo inside barge
+    ctx.fillStyle = "#d95b22";
+    ctx.beginPath();
+    ctx.roundRect(barge.x - barge.width * 0.3, barge.y - barge.height * 0.25, barge.width * 0.6, barge.height * 0.5, 3);
+    ctx.fill();
 
     ctx.restore();
   }

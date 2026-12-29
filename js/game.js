@@ -194,9 +194,15 @@ export class Game {
       capstan.update(dt);
     }
 
+    for (const barge of this.room.barges) {
+      const chain = this.room.chains.find((ch) => ch.id === barge.chainId);
+      barge.update(dt, chain);
+    }
+
     for (const chain of this.room.chains) {
       const capstan = this.room.capstans.find((c) => c.id === chain.capstanId);
-      chain.update(dt, capstan);
+      const barge = this.room.barges.find((b) => b.chainId === chain.id);
+      chain.update(dt, capstan, barge ? barge.getAnchorPoint() : null);
     }
 
     const margin = this.config.embers.despawnMargin;
