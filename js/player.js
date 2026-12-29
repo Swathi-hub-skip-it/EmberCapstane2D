@@ -56,19 +56,17 @@ export class Player {
     const targetVy = moveVector.y * speed;
     const hasInput = moveVector.x !== 0 || moveVector.y !== 0;
 
-    const rate = hasInput ? acceleration : friction;
-    const maxDelta = rate * dt;
+    // Frame-rate independent exponential smoothing for acceleration and friction
+    const response = hasInput ? acceleration : friction;
+    const blend = 1 - Math.exp(-response * dt);
 
-    const dx = targetVx - this.vx;
-    const dy = targetVy - this.vy;
-    const dist = Math.hypot(dx, dy);
+    this.vx += (targetVx - this.vx) * blend;
+    this.vy += (targetVy - this.vy) * blend;
 
-    if (dist <= maxDelta) {
-      this.vx = targetVx;
-      this.vy = targetVy;
-    } else if (dist > 0) {
-      this.vx += (dx / dist) * maxDelta;
-      this.vy += (dy / dist) * maxDelta;
+    // Snap tiny residual velocity to zero for crisp stops
+    if (!hasInput && Math.hypot(this.vx, this.vy) < 1) {
+      this.vx = 0;
+      this.vy = 0;
     }
 
     this.x += this.vx * dt;

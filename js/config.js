@@ -54,9 +54,9 @@ export const CONFIG = Object.freeze({
   },
   player: {
     radius: 18,
-    speed: 240,
-    acceleration: 1800,
-    friction: 1400,
+    speed: 260,
+    acceleration: 14,
+    friction: 10,
     boundaryPadding: 16,
     spawnYOffsetRatio: 0.72,
     colors: {
